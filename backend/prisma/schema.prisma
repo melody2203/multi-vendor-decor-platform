@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  password  String
+  role      Role      @default(USER)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+  profile   Profile?
+}
+
+model Profile {
+  id      String  @id @default(uuid())
+  userId  String  @unique
+  phone   String?
+  address String?
+  user    User    @relation(fields: [userId], references: [id])
+}
+
+model EventCategory {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?
+  imageUrl    String?
+  order       Int        @default(0)
+  pastWorks   PastWork[]
+}
+
+model RentalCategory {
+  id          String          @id @default(uuid())
+  name        String          @unique
+  slug        String          @unique
+  description String?
+  order       Int             @default(0)
+  items       InventoryItem[]
+}
+
+model PastWork {
+  id          String        @id @default(uuid())
+  title       String
+  description String?
+  categoryId  String
+  imageUrls   String[]
+  eventDate   DateTime
+  createdAt   DateTime      @default(now())
+  category    EventCategory @relation(fields: [categoryId], references: [id])
+}
+
+model InventoryItem {
+  id              String         @id @default(uuid())
+  name            String
+  description     String?
+  totalStock      Int
+  pricePerDay     Decimal
+  pricePerWeekend Decimal?
+  durationNotes   String?
+  categoryId      String
+  imageUrl        String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  bookingItems    BookingItem[]
+  category        RentalCategory @relation(fields: [categoryId], references: [id])
+}
+
+model Booking {
+  id            String        @id @default(uuid())
+  userId        String
+  startDate     DateTime
+  endDate       DateTime
+  status        BookingStatus @default(PENDING)
+  totalAmount   Decimal
+  eventType     String?
+  location      String?
+  decorPackage  String?
+  customRequest String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  user          User          @relation(fields: [userId], references: [id])
+  items         BookingItem[]
+  payments      Payment[]
+}
+
+model BookingItem {
+  id        String        @id @default(uuid())
+  bookingId String
+  itemId    String
+  quantity  Int
+  booking   Booking       @relation(fields: [bookingId], references: [id])
+  item      InventoryItem @relation(fields: [itemId], references: [id])
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  bookingId       String
+  amount          Decimal
+  status          PaymentStatus
+  stripePaymentId String?       @unique
+  paymentMethod   String?
+  referenceNumber String?
+  createdAt       DateTime      @default(now())
+  booking         Booking       @relation(fields: [bookingId], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PARTIAL
+  FULL
+}
